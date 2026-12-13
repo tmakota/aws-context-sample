@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+*.egg
+
+# Generated seed data (large files)
+seed/payroll/*.sql
+seed/hr/*.sql
+seed/workforce/**/*.parquet
+seed/shared_employees.json
+
+# CDK
+cdk/cdk.out/
+cdk/.cdk.staging/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+
+# Environment
+.env
+*.pem
