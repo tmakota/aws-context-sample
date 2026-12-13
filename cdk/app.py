@@ -5,6 +5,7 @@ from stacks.vpc_stack import VpcStack
 from stacks.payroll_stack import PayrollStack
 from stacks.hr_stack import HrStack
 from stacks.workforce_stack import WorkforceStack
+from stacks.bastion_stack import BastionStack
 
 app = cdk.App()
 
@@ -33,5 +34,13 @@ workforce_stack = WorkforceStack(
     app,
     f"{project_name}-workforce-{environment}",
 )
+
+bastion_stack = BastionStack(
+    app,
+    f"{project_name}-bastion-{environment}",
+    vpc=vpc_stack.vpc,
+    rds_security_group=vpc_stack.rds_security_group,
+)
+bastion_stack.add_dependency(vpc_stack)
 
 app.synth()
