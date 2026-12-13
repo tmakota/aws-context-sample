@@ -19,24 +19,22 @@ class PayrollStack(Stack):
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
-        self.db_instance = rds.DatabaseInstance(
+        self.db_cluster = rds.DatabaseCluster(
             self,
-            "PayrollDb",
-            engine=rds.DatabaseInstanceEngine.postgres(
-                version=rds.PostgresEngineVersion.VER_16,
+            "PayrollAuroraCluster",
+            engine=rds.DatabaseClusterEngine.aurora_postgres(
+                version=rds.AuroraPostgresEngineVersion.VER_17_4,
             ),
-            instance_type=ec2.InstanceType.of(
-                ec2.InstanceClass.BURSTABLE3,
-                ec2.InstanceSize.MICRO,
-            ),
+            serverless_v2_min_capacity=0.5,
+            serverless_v2_max_capacity=2,
+            writer=rds.ClusterInstance.serverless_v2("writer"),
             vpc=vpc,
             vpc_subnets=ec2.SubnetSelection(
                 subnet_type=ec2.SubnetType.PRIVATE_WITH_EGRESS,
             ),
             security_groups=[rds_security_group],
-            database_name="payroll",
+            default_database_name="payroll",
             credentials=rds.Credentials.from_generated_secret("payroll_admin"),
-            multi_az=False,
             deletion_protection=False,
             removal_policy=RemovalPolicy.DESTROY,
         )
@@ -44,20 +42,20 @@ class PayrollStack(Stack):
         CfnOutput(
             self,
             "PayrollDbEndpoint",
-            value=self.db_instance.db_instance_endpoint_address,
-            description="Payroll RDS endpoint",
+            value=self.db_cluster.cluster_endpoint.hostname,
+            description="Payroll Aurora PostgreSQL endpoint",
         )
 
         CfnOutput(
             self,
             "PayrollDbPort",
-            value=self.db_instance.db_instance_endpoint_port,
-            description="Payroll RDS port",
+            value=str(self.db_cluster.cluster_endpoint.port),
+            description="Payroll Aurora PostgreSQL port",
         )
 
         CfnOutput(
             self,
             "PayrollDbSecretArn",
-            value=self.db_instance.secret.secret_arn,
-            description="Payroll RDS credentials secret ARN",
+            value=self.db_cluster.secret.secret_arn,
+            description="Payroll Aurora credentials secret ARN",
         )

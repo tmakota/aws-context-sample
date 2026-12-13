@@ -124,20 +124,22 @@ PAYROLL_CMD_ID=$(aws ssm send-command \
   --output text --query "Command.CommandId")
 echo "  Payroll seed command sent: $PAYROLL_CMD_ID"
 
-# --- Seed HR DB (MySQL) via SSM ---
+# --- Seed HR DB (Aurora PostgreSQL) via SSM ---
 echo ""
-echo "[5/7] Seeding HR database (MySQL) via SSM..."
+echo "[5/7] Seeding HR database (Aurora PostgreSQL) via SSM..."
 
 HR_CMD_ID=$(aws ssm send-command \
   --instance-ids "$INSTANCE_ID" \
   --document-name "AWS-RunShellScript" \
   --comment "Seed HR database" \
+  --timeout-seconds 300 \
   --parameters commands="[
     \"set -e\",
     \"aws s3 cp s3://${TEMP_BUCKET}/${TEMP_PREFIX}/hr_schema.sql /tmp/hr_schema.sql || true\",
     \"aws s3 cp s3://${TEMP_BUCKET}/${TEMP_PREFIX}/hr_data.sql /tmp/hr_data.sql || true\",
-    \"if [ -f /tmp/hr_schema.sql ]; then mysql -h ${HR_HOST} -P 3306 -u ${HR_USER} -p'${HR_PASS}' hr_system < /tmp/hr_schema.sql; fi\",
-    \"if [ -f /tmp/hr_data.sql ]; then mysql -h ${HR_HOST} -P 3306 -u ${HR_USER} -p'${HR_PASS}' hr_system < /tmp/hr_data.sql; fi\",
+    \"export PGPASSWORD='${HR_PASS}'\",
+    \"if [ -f /tmp/hr_schema.sql ]; then psql -h ${HR_HOST} -p 5432 -U ${HR_USER} -d hr_system -f /tmp/hr_schema.sql; fi\",
+    \"if [ -f /tmp/hr_data.sql ]; then psql -h ${HR_HOST} -p 5432 -U ${HR_USER} -d hr_system -f /tmp/hr_data.sql; fi\",
     \"rm -f /tmp/hr_schema.sql /tmp/hr_data.sql\"
   ]" \
   --output text --query "Command.CommandId")

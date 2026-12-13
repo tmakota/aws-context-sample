@@ -1,14 +1,14 @@
 #!/bin/bash
-# Seeds HR data into RDS MySQL
+# Seeds HR data into Aurora PostgreSQL
 # Usage: ./seed_hr.sh [host] [port] [username] [database]
 #
-# Loads the HR schema and seed data into a MySQL instance.
-# Defaults assume local development; override for RDS endpoints.
+# Loads the HR schema and seed data into a PostgreSQL instance.
+# Defaults assume local development; override for Aurora endpoints.
 
 set -euo pipefail
 
 HOST=${1:-localhost}
-PORT=${2:-3306}
+PORT=${2:-5432}
 USER=${3:-hr_admin}
 DB=${4:-hr_system}
 
@@ -32,13 +32,13 @@ fi
 
 echo ""
 echo "Loading HR schema..."
-mysql -h "$HOST" -P "$PORT" -u "$USER" -p "$DB" < "${SQL_DIR}/hr_schema.sql"
+PGPASSWORD=$PGPASSWORD psql -h "$HOST" -p "$PORT" -U "$USER" -d "$DB" -f "${SQL_DIR}/hr_schema.sql"
 echo "Schema loaded successfully."
 
 if [ -f "${SEED_DIR}/data.sql" ]; then
     echo ""
     echo "Loading HR data..."
-    mysql -h "$HOST" -P "$PORT" -u "$USER" -p "$DB" < "${SEED_DIR}/data.sql"
+    PGPASSWORD=$PGPASSWORD psql -h "$HOST" -p "$PORT" -U "$USER" -d "$DB" -f "${SEED_DIR}/data.sql"
     echo "Data loaded successfully."
 else
     echo ""
