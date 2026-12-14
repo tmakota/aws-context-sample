@@ -1,0 +1,138 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ent: <http://example.com/enterprise#> .
+
+# Classes
+ent:Employee a owl:Class ;
+    rdfs:label "Employee" ;
+    rdfs:comment "A person employed by the organization, identified by employee_id across all systems" .
+
+ent:Department a owl:Class ;
+    rdfs:label "Department" ;
+    rdfs:comment "An organizational unit within the company" .
+
+ent:PayPeriod a owl:Class ;
+    rdfs:label "Pay Period" ;
+    rdfs:comment "A biweekly payroll processing period" .
+
+ent:PayrollRecord a owl:Class ;
+    rdfs:label "Payroll Record" ;
+    rdfs:comment "Pre-processing, processing, and post-processing payroll data for an employee in a pay period" .
+
+ent:LeaveRequest a owl:Class ;
+    rdfs:label "Leave Request" ;
+    rdfs:comment "An employee request for time off (PTO, sick, FMLA, parental, bereavement, unpaid)" .
+
+ent:PerformanceReview a owl:Class ;
+    rdfs:label "Performance Review" ;
+    rdfs:comment "Annual or mid-year performance evaluation of an employee" .
+
+ent:TurnoverRecord a owl:Class ;
+    rdfs:label "Turnover Record" ;
+    rdfs:comment "Record of an employee leaving the organization (voluntary or involuntary)" .
+
+ent:NewHire a owl:Class ;
+    rdfs:label "New Hire" ;
+    rdfs:comment "Record of a recently hired employee including offer and onboarding details" .
+
+ent:Shift a owl:Class ;
+    rdfs:label "Shift" ;
+    rdfs:comment "A scheduled work shift for an employee" .
+
+ent:TimeAttendance a owl:Class ;
+    rdfs:label "Time and Attendance" ;
+    rdfs:comment "Clock-in/clock-out record showing actual hours worked" .
+
+ent:Skill a owl:Class ;
+    rdfs:label "Skill or Certification" ;
+    rdfs:comment "A skill or professional certification held by an employee" .
+
+# Properties
+ent:employeeId a owl:DatatypeProperty ;
+    rdfs:label "Employee ID" ;
+    rdfs:comment "Unique employee identifier (EMP-XXXX format) used across payroll, HR, and workforce systems" ;
+    rdfs:domain ent:Employee ;
+    rdfs:range xsd:string .
+
+ent:belongsToDepartment a owl:ObjectProperty ;
+    rdfs:label "belongs to department" ;
+    rdfs:domain ent:Employee ;
+    rdfs:range ent:Department .
+
+ent:hasManager a owl:ObjectProperty ;
+    rdfs:label "has manager" ;
+    rdfs:domain ent:Employee ;
+    rdfs:range ent:Employee .
+
+ent:hasPayrollRecord a owl:ObjectProperty ;
+    rdfs:label "has payroll record" ;
+    rdfs:domain ent:Employee ;
+    rdfs:range ent:PayrollRecord .
+
+ent:hasLeaveRequest a owl:ObjectProperty ;
+    rdfs:label "has leave request" ;
+    rdfs:domain ent:Employee ;
+    rdfs:range ent:LeaveRequest .
+
+ent:hasPerformanceReview a owl:ObjectProperty ;
+    rdfs:label "has performance review" ;
+    rdfs:domain ent:Employee ;
+    rdfs:range ent:PerformanceReview .
+
+ent:worksShift a owl:ObjectProperty ;
+    rdfs:label "works shift" ;
+    rdfs:domain ent:Employee ;
+    rdfs:range ent:Shift .
+
+ent:hasTimeRecord a owl:ObjectProperty ;
+    rdfs:label "has time record" ;
+    rdfs:domain ent:Employee ;
+    rdfs:range ent:TimeAttendance .
+
+ent:hasSkill a owl:ObjectProperty ;
+    rdfs:label "has skill" ;
+    rdfs:domain ent:Employee ;
+    rdfs:range ent:Skill .
+
+ent:salary a owl:DatatypeProperty ;
+    rdfs:label "salary" ;
+    rdfs:comment "Annual base salary in USD" ;
+    rdfs:domain ent:Employee ;
+    rdfs:range xsd:decimal .
+
+ent:hireDate a owl:DatatypeProperty ;
+    rdfs:label "hire date" ;
+    rdfs:comment "Date the employee started at the company" ;
+    rdfs:domain ent:Employee ;
+    rdfs:range xsd:date .
+
+ent:netPay a owl:DatatypeProperty ;
+    rdfs:label "net pay" ;
+    rdfs:comment "Take-home pay after all deductions and taxes" ;
+    rdfs:domain ent:PayrollRecord ;
+    rdfs:range xsd:decimal .
+
+ent:grossPay a owl:DatatypeProperty ;
+    rdfs:label "gross pay" ;
+    rdfs:comment "Total pay before deductions" ;
+    rdfs:domain ent:PayrollRecord ;
+    rdfs:range xsd:decimal .
+
+ent:leaveType a owl:DatatypeProperty ;
+    rdfs:label "leave type" ;
+    rdfs:comment "Type of leave: PTO, sick, FMLA, parental, bereavement, or unpaid" ;
+    rdfs:domain ent:LeaveRequest ;
+    rdfs:range xsd:string .
+
+ent:rating a owl:DatatypeProperty ;
+    rdfs:label "performance rating" ;
+    rdfs:comment "Performance review score from 1 (needs improvement) to 5 (exceptional)" ;
+    rdfs:domain ent:PerformanceReview ;
+    rdfs:range xsd:integer .
+
+ent:turnoverType a owl:DatatypeProperty ;
+    rdfs:label "turnover type" ;
+    rdfs:comment "Whether departure was voluntary or involuntary" ;
+    rdfs:domain ent:TurnoverRecord ;
+    rdfs:range xsd:string .
