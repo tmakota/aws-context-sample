@@ -1,9 +1,12 @@
 from aws_cdk import (
     Stack,
+    Aws,
     RemovalPolicy,
     CfnOutput,
     aws_ec2 as ec2,
+    aws_iam as iam,
     aws_rds as rds,
+    aws_glue as glue,
 )
 from constructs import Construct
 
@@ -15,10 +18,12 @@ class HrStack(Stack):
         construct_id: str,
         vpc: ec2.IVpc,
         rds_security_group: ec2.ISecurityGroup,
+        glue_connection_role: iam.IRole,
         **kwargs,
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
+        # Aurora PostgreSQL cluster
         self.db_cluster = rds.DatabaseCluster(
             self,
             "HrAuroraCluster",
@@ -39,23 +44,39 @@ class HrStack(Stack):
             removal_policy=RemovalPolicy.DESTROY,
         )
 
-        CfnOutput(
+        # Glue connection to this Aurora database
+        private_subnets = vpc.select_subnets(subnet_type=ec2.SubnetType.PRIVATE_WITH_EGRESS)
+        first_subnet = private_subnets.subnets[0]
+
+        self.glue_connection = glue.CfnConnection(
             self,
-            "HrDbEndpoint",
-            value=self.db_cluster.cluster_endpoint.hostname,
-            description="HR Aurora PostgreSQL endpoint",
+            "HrGlueConnection",
+            catalog_id=Aws.ACCOUNT_ID,
+            connection_input=glue.CfnConnection.ConnectionInputProperty(
+                name="aurora-hr",
+                description="Glue connection to HR Aurora PostgreSQL",
+                connection_type="POSTGRESQL",
+                connection_properties={
+                    "HOST": self.db_cluster.cluster_endpoint.hostname,
+                    "PORT": "5432",
+                    "DATABASE": "hr_system",
+                    "ENFORCE_SSL": "true",
+                    "ROLE_ARN": glue_connection_role.role_arn,
+                },
+                authentication_configuration=glue.CfnConnection.AuthenticationConfigurationProperty(
+                    authentication_type="BASIC",
+                    secret_arn=self.db_cluster.secret.secret_arn,
+                ),
+                physical_connection_requirements=glue.CfnConnection.PhysicalConnectionRequirementsProperty(
+                    availability_zone=first_subnet.availability_zone,
+                    subnet_id=first_subnet.subnet_id,
+                    security_group_id_list=[rds_security_group.security_group_id],
+                ),
+            ),
         )
 
-        CfnOutput(
-            self,
-            "HrDbPort",
-            value=str(self.db_cluster.cluster_endpoint.port),
-            description="HR Aurora PostgreSQL port",
-        )
-
-        CfnOutput(
-            self,
-            "HrDbSecretArn",
-            value=self.db_cluster.secret.secret_arn,
-            description="HR Aurora credentials secret ARN",
-        )
+        CfnOutput(self, "HrDbEndpoint", value=self.db_cluster.cluster_endpoint.hostname)
+        CfnOutput(self, "HrDbPort", value=str(self.db_cluster.cluster_endpoint.port))
+        CfnOutput(self, "HrDbSecretArn", value=self.db_cluster.secret.secret_arn)
+        CfnOutput(self, "HrGlueConnectionName", value="aurora-hr")
+        CfnOutput(self, "HrClusterArn", value=self.db_cluster.cluster_arn)

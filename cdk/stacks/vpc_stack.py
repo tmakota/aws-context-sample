@@ -1,6 +1,8 @@
 from aws_cdk import (
     Stack,
     aws_ec2 as ec2,
+    aws_iam as iam,
+    CfnOutput,
 )
 from constructs import Construct
 
@@ -32,20 +34,35 @@ class VpcStack(Stack):
             self,
             "RdsSecurityGroup",
             vpc=self.vpc,
-            description="Security group for RDS instances",
+            description="Security group for RDS and Glue connections",
             allow_all_outbound=True,
         )
 
-        # Allow PostgreSQL (5432) from within the VPC
+        # Allow PostgreSQL from within the VPC
         self.rds_security_group.add_ingress_rule(
             peer=ec2.Peer.ipv4(self.vpc.vpc_cidr_block),
             connection=ec2.Port.tcp(5432),
             description="Allow PostgreSQL from within VPC",
         )
 
-        # Allow MySQL (3306) from within the VPC
+        # Self-referencing rule required by Glue connections/crawlers
         self.rds_security_group.add_ingress_rule(
-            peer=ec2.Peer.ipv4(self.vpc.vpc_cidr_block),
-            connection=ec2.Port.tcp(3306),
-            description="Allow MySQL from within VPC",
+            peer=self.rds_security_group,
+            connection=ec2.Port.all_traffic(),
+            description="Self-referencing rule for Glue connections",
         )
+
+        # IAM role for Glue connections — shared by payroll and HR
+        self.glue_connection_role = iam.Role(
+            self,
+            "GlueConnectionRole",
+            assumed_by=iam.ServicePrincipal("glue.amazonaws.com"),
+            managed_policies=[
+                iam.ManagedPolicy.from_aws_managed_policy_name("service-role/AWSGlueServiceRole"),
+                iam.ManagedPolicy.from_aws_managed_policy_name("SecretsManagerReadWrite"),
+                iam.ManagedPolicy.from_aws_managed_policy_name("AmazonRDSReadOnlyAccess"),
+                iam.ManagedPolicy.from_aws_managed_policy_name("AmazonEC2FullAccess"),
+            ],
+        )
+
+        CfnOutput(self, "GlueConnectionRoleArn", value=self.glue_connection_role.role_arn)
